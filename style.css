@@ -25,7 +25,8 @@ main {
     gap: 40px;
     max-width: 640px;
     margin: 0 auto;
-    padding: 96px 24px 64px;
+    /* Top padding scales from 40px at 360px wide up to 96px at 640px wide */
+    padding: clamp(40px, 20vw - 32px, 96px) 24px 64px;
 }
 
 h1 {
@@ -100,12 +101,10 @@ a:hover {
     list-style: none;
 }
 
-/* Sits closer to the header than main's 40px gap: 40 - 8 = 32px */
 .experience-section {
     margin-top: -8px;
 }
 
-/* Sits closer to Experience than main's 40px gap: 40 - 16 = 24px */
 .involvement {
     margin-top: -16px;
 }
