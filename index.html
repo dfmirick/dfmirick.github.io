@@ -18,8 +18,12 @@
         <meta name="twitter:card" content="summary_large_image" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=block" rel="stylesheet" />
         <link rel="stylesheet" href="style.css" />
+        <script>
+            document.documentElement.classList.add('loading');
+            Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 3000))]).then(() => document.documentElement.classList.remove('loading'));
+        </script>
     </head>
     <body>
         <main>

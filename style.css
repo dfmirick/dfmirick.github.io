@@ -27,6 +27,13 @@ main {
     margin: 0 auto;
     /* Top padding scales from 40px at 360px wide up to 96px at 640px wide */
     padding: clamp(40px, 20vw - 32px, 96px) 24px 64px;
+    transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The script in index.html hides the content until Inter has loaded, so
+   that the text never shows in a fallback font and then jumps. */
+.loading main {
+    opacity: 0;
 }
 
 h1 {
@@ -252,6 +259,7 @@ a:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    main,
     a,
     .card-icon,
     .card-icon svg {
