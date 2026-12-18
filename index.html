@@ -24,6 +24,7 @@
             document.documentElement.classList.add('loading');
             Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 3000))]).then(() => document.documentElement.classList.remove('loading'));
         </script>
+        <script type="module" src="map/map.js"></script>
     </head>
     <body>
         <main>

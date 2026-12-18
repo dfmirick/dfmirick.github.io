@@ -1,7 +1,7 @@
 :root {
-    --background: #ffffff;
-    --surface: #f4f4f5;
-    --border: #e4e4e7;
+    --background: #f8f7f2;
+    --surface: #f5f5f4;
+    --border: #dcdcdf;
     --text-muted: #71717a;
     --text: #18181b;
 }
@@ -31,7 +31,8 @@ main {
 }
 
 /* The script in index.html hides the content until Inter has loaded, so
-   that the text never shows in a fallback font and then jumps. */
+   that the text never shows in a fallback font and then jumps. The map waits
+   for this fade to finish before it fades in itself. */
 .loading main {
     opacity: 0;
 }
@@ -268,11 +269,156 @@ a:hover {
     text-transform: lowercase;
 }
 
+/* map/map.js adds the map behind the page, so that the page stays plain
+   paper wherever the script does not run. --background must stay the same as
+   the paper colour that map/render/preset.json sets for the map. */
+.map {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The map fades in once map/map.js has drawn every tile on the screen and the
+   content has finished fading in. */
+.map.ready {
+    opacity: 1;
+}
+
+.map::before,
+.map::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.map canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* The paper grain follows the preset's grain of 0.1 and size of 1.5. */
+.map::before {
+    z-index: 1;
+    opacity: 0.28;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.42 0 0 0 0 0.36 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* A wash of paper colour over the map keeps the text readable. */
+.map::after {
+    z-index: 2;
+    background: var(--background);
+    opacity: 0.9;
+}
+
+/* An info button folds the map credits open to its left, and a GitHub button
+   sits joined to its right. map/map.js builds both of them. */
+.map-credits {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    z-index: 10;
+    display: flex;
+    align-items: stretch;
+    height: 30px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgb(255 255 255 / 0.92);
+    color: var(--text-muted);
+    font-size: 10px;
+    line-height: 28px;
+    overflow: hidden;
+    backdrop-filter: blur(6px);
+}
+
+/* The fold narrows while the text stays put against the buttons, so the
+   shrinking box clips the text from the left as it fades. map/map.js sets
+   --open-w to the width of the text when the button is clicked. */
+.map-credits-fold {
+    display: flex;
+    justify-content: flex-end;
+    flex: none;
+    width: 0;
+    overflow: clip;
+    transition: width 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.map-credits.open .map-credits-fold {
+    width: var(--open-w, auto);
+}
+
+.map-credits-fold span {
+    flex: none;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.map-credits.open .map-credits-fold span {
+    opacity: 1;
+}
+
+.map-credits-fold span::before,
+.map-credits-fold span::after {
+    content: '';
+    display: inline-block;
+    width: 10px;
+}
+
+.map-credits a {
+    color: var(--text-muted);
+}
+
+.map-credits a:hover {
+    color: var(--text);
+}
+
+.map-credits-info,
+.map-credits-github {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1), color 200ms cubic-bezier(0.4, 0, 0.2, 1), border-color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.map-credits.open .map-credits-info,
+.map-credits .map-credits-github {
+    border-left-color: var(--border);
+}
+
+.map-credits-info:hover,
+.map-credits .map-credits-github:hover {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.map-credits-info:focus-visible,
+.map-credits-github:focus-visible {
+    outline: 1.5px solid var(--text);
+    outline-offset: -4px;
+    border-radius: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
     main,
     a,
     .card-icon,
-    .card-icon svg {
+    .card-icon svg,
+    .map,
+    .map-credits-fold,
+    .map-credits-fold span,
+    .map-credits-info,
+    .map-credits-github {
         transition: none;
     }
 }
