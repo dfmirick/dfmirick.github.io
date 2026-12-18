@@ -22,10 +22,10 @@ body {
 main {
     display: flex;
     flex-direction: column;
-    gap: 40px;
+    gap: 32px;
     max-width: 640px;
     margin: 0 auto;
-    /* Top padding scales from 40px at 360px wide up to 96px at 640px wide */
+    /* Top padding scales from 40px at 360px wide up to 96px at 640px wide. */
     padding: clamp(40px, 20vw - 32px, 96px) 24px 64px;
     transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -116,12 +116,10 @@ a:hover {
     list-style: none;
 }
 
-.experience-section {
-    margin-top: -8px;
-}
-
+/* Involvement follows on from Experience, so it sits closer to it than the
+   other sections sit to each other. */
 .involvement {
-    margin-top: -16px;
+    margin-top: -8px;
 }
 
 .experience li {
@@ -141,10 +139,6 @@ a:hover {
    between its words, unless it is too long to fit on a line of its own. */
 .role {
     display: inline-block;
-}
-
-.date-separator {
-    color: var(--text-muted);
 }
 
 .links {

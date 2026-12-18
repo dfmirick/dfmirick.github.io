@@ -306,14 +306,14 @@ class Stroke(Op):
 def parse_args() -> argparse.Namespace:
     """Parse the arguments."""
     parser = argparse.ArgumentParser(description="Render the homepage's background map into WebP tiles.")
-    parser.add_argument("--preset", type=Path, default=RENDER_PATH / "preset.json", help="")
-    parser.add_argument("--route", type=Path, default=MAP_PATH / "route.json", help="")
-    parser.add_argument("--out", type=Path, default=MAP_PATH / "tiles", help="")
-    parser.add_argument("--zoom", type=float, default=13, help="")
-    parser.add_argument("--margin-css", type=float, default=1500, help="") # 1500 covers a 2560x1440 screen.
-    parser.add_argument("--quality", type=int, default=80, help="") # 100 saves lossless tiles.
-    parser.add_argument("--scales", type=int, nargs="+", default=[1, 2], help="") # map.js picks between the 1x and 2x tiles.
-    parser.add_argument("--overview", type=Path, default=RENDER_PATH / "overview.jpg", help="")
+    parser.add_argument("--preset", type=Path, default=RENDER_PATH / "preset.json", help="Cartology preset that styles the map")
+    parser.add_argument("--route", type=Path, default=MAP_PATH / "route.json", help="route that the map covers, as [lng, lat] pairs")
+    parser.add_argument("--out", type=Path, default=MAP_PATH / "tiles", help="folder that receives one tile set per scale")
+    parser.add_argument("--zoom", type=float, default=13, help="zoom level at which the tiles are drawn")
+    parser.add_argument("--margin-css", type=float, default=1500, help="distance in CSS px around the route that the tiles cover") # 1500 covers a 2560x1440 screen.
+    parser.add_argument("--quality", type=int, default=80, help="WebP quality from 1 to 100, where 100 is lossless") # 100 saves lossless tiles.
+    parser.add_argument("--scales", type=int, nargs="+", default=[1, 2], help="pixel scales of the tile sets to render") # map.js picks between the 1x and 2x tiles.
+    parser.add_argument("--overview", type=Path, default=RENDER_PATH / "overview.jpg", help="image of the whole stitched map, for a check by eye")
 
     args = parser.parse_args()
     check_args(args)
