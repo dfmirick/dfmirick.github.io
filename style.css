@@ -129,6 +129,12 @@ a:hover {
     white-space: nowrap;
 }
 
+/* A job title moves to the next line as a whole rather than splitting
+   between its words, unless it is too long to fit on a line of its own. */
+.role {
+    display: inline-block;
+}
+
 .date-separator {
     color: var(--text-muted);
 }
