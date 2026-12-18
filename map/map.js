@@ -113,6 +113,7 @@ class TileMap {
     #tileKeys;
     #tileCache = new Map();
     #container = document.createElement('div');
+    #credits;
     #canvas = document.createElement('canvas');
     #context = this.#canvas.getContext('2d', { alpha: false });
     #scale = 1; // This many device pixels cover one CSS pixel of the tiles.
@@ -131,7 +132,8 @@ class TileMap {
         this.#container.append(this.#canvas);
         document.body.prepend(this.#container);
         // The map is aria-hidden and lies behind the page, so the credits sit outside it, where clicks and screen readers can reach them.
-        document.body.append(this.#makeCredits());
+        this.#credits = this.#makeCredits();
+        document.body.append(this.#credits);
 
         window.addEventListener('resize', () => this.#resize());
         this.#resize();
@@ -177,7 +179,10 @@ class TileMap {
         }
         if (isScreenReady && !this.#isReady) {
             this.#isReady = true;
-            this.#pageShown.then(() => this.#container.classList.add('ready'));
+            this.#pageShown.then(() => {
+                this.#container.classList.add('ready');
+                this.#credits.classList.add('ready');
+            });
         }
         if (this.#drawCount % TRIM_EVERY_DRAWS === 0) this.#trimTileCache();
     }
