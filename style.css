@@ -330,11 +330,13 @@ a:is(:hover, :focus-visible) {
     transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1), visibility 500ms;
 }
 
-/* The buttons fade in together with the map, and until then the hidden
-   visibility keeps them from taking clicks or focus. */
+/* The buttons fade in half a second after the map has finished its 500 ms
+   fade, and until then the hidden visibility keeps them from taking clicks
+   or focus. */
 .map-credits.ready {
     opacity: 1;
     visibility: visible;
+    transition-delay: 1000ms;
 }
 
 /* The fold narrows while the text stays put against the buttons, so the
