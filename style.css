@@ -19,14 +19,23 @@ body {
     line-height: 20px;
 }
 
+/* Selected text takes a light grey of its own, in place of the system
+   highlight colour, so that it looks the same for every visitor. */
+::selection {
+    background: #e3e3e2;
+    color: var(--text);
+}
+
 main {
     display: flex;
     flex-direction: column;
     gap: 32px;
     max-width: 640px;
     margin: 0 auto;
-    /* Top padding scales from 40px at 360px wide up to 96px at 640px wide. */
-    padding: clamp(40px, 20vw - 32px, 96px) 24px 64px;
+    /* Top padding scales from 40px at 360px wide up to 96px at 640px wide.
+       The safe-area insets keep the text clear of the notch and the home
+       indicator, now that viewport-fit=cover lets the page reach under them. */
+    padding: clamp(40px, 20vw - 32px, 96px) max(24px, env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
     transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -263,10 +272,17 @@ a:is(:hover, :focus-visible) {
 
 /* map/map.js adds the map behind the page, so that the page stays plain
    paper wherever the script does not run. --background must stay the same as
-   the paper colour that map/render/preset.json sets for the map. */
+   the paper colour that map/render/preset.json sets for the map. The map
+   takes the large viewport height, which holds still as phone browser
+   toolbars slide in and out, so that the map does not redraw as the page
+   scrolls. Safari on iPhone covers a fixed element with solid bars, so the
+   map does not show behind its status bar or toolbar. */
 .map {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 100lvh;
     z-index: -1;
     opacity: 0;
     transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -311,8 +327,8 @@ a:is(:hover, :focus-visible) {
    sits joined to its right. map/map.js builds both of them. */
 .map-credits {
     position: fixed;
-    right: 12px;
-    bottom: 12px;
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
     z-index: 10;
     display: flex;
     align-items: stretch;
@@ -330,16 +346,25 @@ a:is(:hover, :focus-visible) {
     transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1), visibility 500ms;
 }
 
-/* The buttons fade in together with the map, and until then the hidden
-   visibility keeps them from taking clicks or focus. */
+/* The buttons fade in half a second after the map has finished its 500 ms
+   fade, and until then the hidden visibility keeps them from taking clicks
+   or focus. */
 .map-credits.ready {
     opacity: 1;
     visibility: visible;
+    transition-delay: 1000ms;
 }
 
 /* The fold narrows while the text stays put against the buttons, so the
    shrinking box clips the text from the left as it fades. map/map.js sets
-   --open-w to the width of the text when the button is clicked. */
+   --open-w to the width of the text and --page-w to the width of the page
+   when the button is clicked. --fold-max is the room left of the buttons once
+   the box keeps a 12px margin from both edges of the screen: 58px covers the
+   two 28px buttons and the box border. */
+.map-credits {
+    --fold-max: calc(var(--page-w, 100vw) - 24px - env(safe-area-inset-left) - env(safe-area-inset-right) - 58px);
+}
+
 .map-credits-fold {
     display: flex;
     justify-content: flex-end;
@@ -350,7 +375,28 @@ a:is(:hover, :focus-visible) {
 }
 
 .map-credits.open .map-credits-fold {
-    width: var(--open-w, auto);
+    width: min(var(--open-w, auto), var(--fold-max));
+}
+
+/* On a narrow screen the text is wider than the room it has, so it scrolls
+   sideways under a drag or a swipe, with no scrollbar to crowd the 30px box.
+   The scroller keeps the same width while the fold closes, so the text still
+   stays put against the buttons. */
+.map-credits-scroll {
+    flex: none;
+    max-width: var(--fold-max);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.map-credits-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.map-credits-scroll.dragging,
+.map-credits-scroll.dragging a {
+    cursor: grabbing;
 }
 
 .map-credits-fold span {
