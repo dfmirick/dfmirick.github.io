@@ -80,6 +80,13 @@ a:hover {
     color: var(--text-muted);
 }
 
+.tagline {
+    margin-top: 8px;
+    font-size: 12px;
+    font-style: italic;
+    line-height: 16px;
+}
+
 .intro {
     margin-top: 16px;
 }
