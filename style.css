@@ -19,6 +19,13 @@ body {
     line-height: 20px;
 }
 
+/* Selected text takes a light grey of its own, in place of the system
+   highlight colour, so that it looks the same for every visitor. */
+::selection {
+    background: #e3e3e2;
+    color: var(--text);
+}
+
 main {
     display: flex;
     flex-direction: column;
