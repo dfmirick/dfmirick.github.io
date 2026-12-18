@@ -1,0 +1,9 @@
+# The deploy workflow in .github/workflows/deploy.yml renders the tiles, so git never holds them.
+tiles/
+# The render script keeps its virtual environment and the source tiles that it downloads here.
+render/.venv/
+render/.cache/
+# The render script saves an overview of the stitched tiles here, for a look at the whole map.
+render/overview.jpg
+# Python keeps its bytecode cache for the render script here.
+render/__pycache__/

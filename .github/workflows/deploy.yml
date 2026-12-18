@@ -1,0 +1,93 @@
+name: Deploy site
+
+# This workflow builds the site and publishes it to GitHub Pages. It renders the
+# background map tiles with map/render/tiles.py, so that the tiles never
+# live in git. It needs Settings > Pages > Source set to GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rerender:
+        description: Re-render the map tiles even if nothing that shapes them has changed, which picks up fresh OpenStreetMap data
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only one deploy runs at a time, and a newer push waits rather than cancelling
+# a deploy that is publishing, so that every deploy that starts also finishes.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Rendering takes a few minutes, so the workflow reuses the tiles until
+      # the preset, the route or the renderer changes, or until GitHub drops the
+      # cache after 7 days without use. Each render saves its tiles under its
+      # own run id, and the restore step takes the newest one, so that a manual
+      # re-render carries over to the deploys after it.
+      - name: Restore rendered tiles
+        id: tiles
+        uses: actions/cache/restore@v6
+        with:
+          path: map/tiles
+          key: map-tiles-${{ hashFiles('map/route.json', 'map/render/preset.json', 'map/render/tiles.py', 'map/render/requirements.txt') }}-${{ github.run_id }}
+          restore-keys: map-tiles-${{ hashFiles('map/route.json', 'map/render/preset.json', 'map/render/tiles.py', 'map/render/requirements.txt') }}-
+
+      - name: Set up Python
+        if: steps.tiles.outputs.cache-matched-key == '' || inputs.rerender
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: map/render/requirements.txt
+
+      - name: Install render dependencies
+        if: steps.tiles.outputs.cache-matched-key == '' || inputs.rerender
+        run: |
+          dpkg -s libcairo2 >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y libcairo2; }
+          pip install -r map/render/requirements.txt
+
+      - name: Render map tiles
+        id: render
+        if: steps.tiles.outputs.cache-matched-key == '' || inputs.rerender
+        run: python map/render/tiles.py
+
+      - name: Save rendered tiles
+        if: steps.render.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: map/tiles
+          key: ${{ steps.tiles.outputs.cache-primary-key }}
+
+      # The site holds everything in the repo except the tooling, plus the rendered tiles.
+      - name: Assemble site
+        run: |
+          rsync -a --exclude .git/ --exclude .github/ --exclude .claude/ --exclude _site/ --exclude map/render/ ./ _site/
+          echo "$(find _site -type f | wc -l) files, $(du -sh _site | cut -f1)"
+          test -f _site/map/tiles/1x/manifest.json
+          test -f _site/map/tiles/2x/manifest.json
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
