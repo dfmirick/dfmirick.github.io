@@ -22,10 +22,10 @@ body {
 main {
     display: flex;
     flex-direction: column;
-    gap: 40px;
+    gap: 32px;
     max-width: 640px;
     margin: 0 auto;
-    /* Top padding scales from 40px at 360px wide up to 96px at 640px wide */
+    /* Top padding scales from 40px at 360px wide up to 96px at 640px wide. */
     padding: clamp(40px, 20vw - 32px, 96px) 24px 64px;
     transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -80,7 +80,10 @@ a {
     transition: color 500ms cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 500ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-a:hover {
+/* Keyboard focus looks the same as hover, in place of the browser's focus
+   ring, here and on the cards and map buttons below. */
+a:is(:hover, :focus-visible) {
+    outline: none;
     text-decoration-color: var(--text);
 }
 
@@ -116,12 +119,10 @@ a:hover {
     list-style: none;
 }
 
-.experience-section {
-    margin-top: -8px;
-}
-
+/* Involvement follows on from Experience, so it sits closer to it than the
+   other sections sit to each other. */
 .involvement {
-    margin-top: -16px;
+    margin-top: -8px;
 }
 
 .experience li {
@@ -143,10 +144,6 @@ a:hover {
     display: inline-block;
 }
 
-.date-separator {
-    color: var(--text-muted);
-}
-
 .links {
     display: flex;
     flex-wrap: wrap;
@@ -154,12 +151,12 @@ a:hover {
 }
 
 /* The footer links sit a shade lighter than the text and fade to the full
-   text colour on hover, through the transition that all links share. */
+   text colour on hover or focus, through the transition that all links share. */
 .links a {
     color: #52525b;
 }
 
-.links a:hover {
+.links a:is(:hover, :focus-visible) {
     color: var(--text);
 }
 
@@ -176,11 +173,6 @@ a:hover {
     border-radius: 8px;
     font-size: 12px;
     line-height: 16px;
-}
-
-.card:has(.card-link:focus-visible) {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
 }
 
 .card-header {
@@ -333,6 +325,16 @@ a:hover {
     line-height: 28px;
     overflow: hidden;
     backdrop-filter: blur(6px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1), visibility 500ms;
+}
+
+/* The buttons fade in together with the map, and until then the hidden
+   visibility keeps them from taking clicks or focus. */
+.map-credits.ready {
+    opacity: 1;
+    visibility: visible;
 }
 
 /* The fold narrows while the text stays put against the buttons, so the
@@ -373,7 +375,7 @@ a:hover {
     color: var(--text-muted);
 }
 
-.map-credits a:hover {
+.map-credits a:is(:hover, :focus-visible) {
     color: var(--text);
 }
 
@@ -396,17 +398,11 @@ a:hover {
     border-left-color: var(--border);
 }
 
-.map-credits-info:hover,
-.map-credits .map-credits-github:hover {
+.map-credits-info:is(:hover, :focus-visible),
+.map-credits .map-credits-github:is(:hover, :focus-visible) {
+    outline: none;
     background: var(--surface);
     color: var(--text);
-}
-
-.map-credits-info:focus-visible,
-.map-credits-github:focus-visible {
-    outline: 1.5px solid var(--text);
-    outline-offset: -4px;
-    border-radius: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -415,6 +411,7 @@ a:hover {
     .card-icon,
     .card-icon svg,
     .map,
+    .map-credits,
     .map-credits-fold,
     .map-credits-fold span,
     .map-credits-info,

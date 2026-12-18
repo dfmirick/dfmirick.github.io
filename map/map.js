@@ -24,7 +24,7 @@ const PRELOAD_DISTANCE = 128; // The map moves at most about 7 CSS px a second, 
 const MAX_CACHED_TILES = 160;
 const STALE_AFTER_DRAWS = 600;
 const TRIM_EVERY_DRAWS = 120;
-const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
+const ZOOM_STEPS = [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5]; // Chrome's zoom levels, of which 33% and 67% are exactly a third and two thirds.
 const ZOOM_TOLERANCE = 0.015;
 const REDUCED_MOTION_QUERY = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -113,9 +113,11 @@ class TileMap {
     #tileKeys;
     #tileCache = new Map();
     #container = document.createElement('div');
+    #credits;
     #canvas = document.createElement('canvas');
     #context = this.#canvas.getContext('2d', { alpha: false });
-    #scale = 1; // This many device pixels cover one CSS pixel of the tiles.
+    #scale = 1; // This many canvas pixels cover one CSS pixel of the tiles.
+    #view = null; // The position and bearing of the last draw, which a resize draws again.
     #drawCount = 0;
     #isReady = false;
     #pageShown;
@@ -131,13 +133,15 @@ class TileMap {
         this.#container.append(this.#canvas);
         document.body.prepend(this.#container);
         // The map is aria-hidden and lies behind the page, so the credits sit outside it, where clicks and screen readers can reach them.
-        document.body.append(this.#makeCredits());
+        this.#credits = this.#makeCredits();
+        document.body.append(this.#credits);
 
         window.addEventListener('resize', () => this.#resize());
         this.#resize();
     }
 
     draw(lngLat, bearing) {
+        this.#view = [lngLat, bearing];
         this.#drawCount++;
         const context = this.#context;
         const { width, height } = this.#canvas;
@@ -177,18 +181,36 @@ class TileMap {
         }
         if (isScreenReady && !this.#isReady) {
             this.#isReady = true;
-            this.#pageShown.then(() => this.#container.classList.add('ready'));
+            this.#pageShown.then(() => {
+                this.#container.classList.add('ready');
+                this.#credits.classList.add('ready');
+            });
         }
         if (this.#drawCount % TRIM_EVERY_DRAWS === 0) this.#trimTileCache();
     }
 
+    // A page zoom changes the size of the canvas in CSS pixels but hardly
+    // changes it in device pixels, so the method sizes the canvas from the
+    // fractional CSS size and resets it only when its pixel size changes. The
+    // scale then follows from the pixels that the canvas really has, so that
+    // the map keeps its size on screen when the pixel ratio passes
+    // MAX_PIXEL_RATIO or the rounding shifts the canvas by a pixel.
     #resize() {
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
-        this.#canvas.width = Math.round(this.#canvas.clientWidth * pixelRatio);
-        this.#canvas.height = Math.round(this.#canvas.clientHeight * pixelRatio);
-        // Resizing the canvas resets its context, so the smoothing has to be set again.
-        this.#context.imageSmoothingQuality = 'high';
-        this.#scale = Math.min(TileMap.getScreenScale(), MAX_PIXEL_RATIO);
+        const { width: cssWidth, height: cssHeight } = this.#canvas.getBoundingClientRect();
+        if (cssWidth === 0 || cssHeight === 0) return;
+        const devicePixelRatio = window.devicePixelRatio || 1;
+        const pixelRatio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
+        const width = Math.round(cssWidth * pixelRatio);
+        const height = Math.round(cssHeight * pixelRatio);
+        if (width !== this.#canvas.width || height !== this.#canvas.height) {
+            this.#canvas.width = width;
+            this.#canvas.height = height;
+            // Resizing the canvas resets its context, so the smoothing has to be set again.
+            this.#context.imageSmoothingQuality = 'high';
+        }
+        this.#scale = (TileMap.getScreenScale() * (width / cssWidth)) / devicePixelRatio;
+        // Resizing clears the canvas, so the map is drawn again at once rather than at the next frame.
+        if (this.#view) this.draw(...this.#view);
     }
 
     // Browser zoom changes devicePixelRatio, so a map that is drawn in CSS
