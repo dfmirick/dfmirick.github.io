@@ -357,7 +357,14 @@ a:is(:hover, :focus-visible) {
 
 /* The fold narrows while the text stays put against the buttons, so the
    shrinking box clips the text from the left as it fades. map/map.js sets
-   --open-w to the width of the text when the button is clicked. */
+   --open-w to the width of the text and --page-w to the width of the page
+   when the button is clicked. --fold-max is the room left of the buttons once
+   the box keeps a 12px margin from both edges of the screen: 58px covers the
+   two 28px buttons and the box border. */
+.map-credits {
+    --fold-max: calc(var(--page-w, 100vw) - 24px - env(safe-area-inset-left) - env(safe-area-inset-right) - 58px);
+}
+
 .map-credits-fold {
     display: flex;
     justify-content: flex-end;
@@ -368,7 +375,28 @@ a:is(:hover, :focus-visible) {
 }
 
 .map-credits.open .map-credits-fold {
-    width: var(--open-w, auto);
+    width: min(var(--open-w, auto), var(--fold-max));
+}
+
+/* On a narrow screen the text is wider than the room it has, so it scrolls
+   sideways under a drag or a swipe, with no scrollbar to crowd the 30px box.
+   The scroller keeps the same width while the fold closes, so the text still
+   stays put against the buttons. */
+.map-credits-scroll {
+    flex: none;
+    max-width: var(--fold-max);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.map-credits-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.map-credits-scroll.dragging,
+.map-credits-scroll.dragging a {
+    cursor: grabbing;
 }
 
 .map-credits-fold span {

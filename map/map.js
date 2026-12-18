@@ -260,21 +260,64 @@ class TileMap {
         const credits = document.createElement('div');
         credits.className = 'map-credits';
         credits.innerHTML = `
-            <div class="map-credits-fold" id="map-credits-text"><span>${CREDITS_HTML}</span></div>
+            <div class="map-credits-fold" id="map-credits-text"><div class="map-credits-scroll"><span>${CREDITS_HTML}</span></div></div>
             <button type="button" class="map-credits-info" aria-expanded="false" aria-controls="map-credits-text" title="Map credits" aria-label="Map credits">${INFO_SVG}</button>
             <a class="map-credits-github" href="${GITHUB_URL}" target="_blank" rel="noopener" title="Source on GitHub" aria-label="Source on GitHub">${GITHUB_SVG}</a>`;
         const button = credits.querySelector('.map-credits-info');
         const fold = credits.querySelector('.map-credits-fold');
+        const scroll = credits.querySelector('.map-credits-scroll');
         fold.inert = true;
+        // The page width leaves out a classic scrollbar, which 100vw would count, so style.css reads it from --page-w to fit the credits on the screen.
+        const setPageWidth = () => credits.style.setProperty('--page-w', `${document.documentElement.clientWidth}px`);
+        window.addEventListener('resize', setPageWidth);
         button.addEventListener('click', () => {
             const isOpen = button.getAttribute('aria-expanded') !== 'true';
+            setPageWidth();
             // The text keeps its own width while clipped, and that width changes once the web fonts load, so each click measures it again.
-            fold.style.setProperty('--open-w', `${fold.firstElementChild.offsetWidth}px`);
+            fold.style.setProperty('--open-w', `${scroll.firstElementChild.offsetWidth}px`);
+            if (isOpen) scroll.scrollLeft = 0;
             button.setAttribute('aria-expanded', String(isOpen));
             credits.classList.toggle('open', isOpen);
             fold.inert = !isOpen;
         });
+        this.#makeDraggable(scroll);
         return credits;
+    }
+
+    // Touch and trackpads scroll the credits on their own, but a mouse cannot drag a scroll box, so a mouse drag here moves the text by hand.
+    #makeDraggable(scroll) {
+        let startX = 0;
+        let startLeft = 0;
+        let hasMoved = false;
+        const move = (event) => {
+            const distance = event.clientX - startX;
+            if (Math.abs(distance) > 3) hasMoved = true;
+            scroll.scrollLeft = startLeft - distance;
+        };
+        const end = () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', end);
+            window.removeEventListener('pointercancel', end);
+            scroll.classList.remove('dragging');
+        };
+        scroll.addEventListener('pointerdown', (event) => {
+            if (event.pointerType !== 'mouse' || event.button !== 0 || scroll.scrollWidth <= scroll.clientWidth) return;
+            // Without this the press would start a text selection or a drag of the link under it.
+            event.preventDefault();
+            startX = event.clientX;
+            startLeft = scroll.scrollLeft;
+            hasMoved = false;
+            scroll.classList.add('dragging');
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', end);
+            window.addEventListener('pointercancel', end);
+        });
+        // A drag that ends over a link should not also follow that link.
+        scroll.addEventListener('click', (event) => {
+            if (!hasMoved) return;
+            event.preventDefault();
+            hasMoved = false;
+        }, true);
     }
 }
 
